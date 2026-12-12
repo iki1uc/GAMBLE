@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1°K → 729°K · NC SC QC COMMANDER · Mini-App</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0f0c;color:#d8e8dc;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:12px}
+h1{font-size:16px;color:#ffd11a;margin:0 0 4px}
+.sub{color:#7f9a86;font-size:12px;margin-bottom:10px}
+.wrap{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+canvas{background:#050806;border:2px solid #ffd11a;border-radius:6px;max-width:100%;height:auto}
+.panel{flex:1;min-width:280px;max-width:520px}
+.box{border:1px solid #26382b;border-radius:6px;padding:8px;margin-bottom:8px;background:#0f1612}
+.big{font-size:34px;color:#ffd11a;font-weight:bold}
+button{background:#162119;color:#d8e8dc;border:1px solid #35503b;border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer;margin:2px}
+button:hover:not(:disabled){border-color:#ffd11a}
+button:disabled{opacity:.4;cursor:not-allowed}
+#one{font-size:22px;padding:14px 22px;border-color:#ffd11a;color:#ffd11a}
+.bar{height:12px;border:1px solid #54e28a;border-radius:6px;overflow:hidden;margin:6px 0}
+.bar>i{display:block;height:100%;background:#54e28a;width:0}
+.role{display:flex;gap:8px}.role b{min-width:78px;color:#35e6ff}
+#log{max-height:150px;overflow:auto;font-size:12px;color:#9fb8a5}
+#tests div{font-size:12px}
+.ok{color:#54e28a}.bad{color:#ff5470}.halt{color:#ffd11a}.small{font-size:12px;color:#7f9a86}
+</style>
+</head>
+<body>
+<h1>1°K → 729°K · Mini-App</h1>
+<div class="sub">1°K = 1 Grad Klarheit · 729 = 9×9×9 · 1°K (Start) + Atom + Element + Lauf = 729°K (Alles sagbar) · HALT = ZIEL · ADD, nie DELETE</div>
+
+<div class="wrap">
+  <div>
+    <canvas id="cv" width="378" height="378"></canvas>
+    <div class="small">27 × 27 = 729 Zellen. Jede Zelle = genau 1°K. Der Atom-Punkt läuft Zeile für Zeile.</div>
+  </div>
+  <div class="panel">
+    <div class="box">
+      <div class="big"><span id="k">0</span>°K.</div>
+      <div class="bar"><i id="bar"></i></div>
+      <div id="phase" class="small"></div>
+      <button id="one">+1°K.</button>
+      <div class="small">Jeder Klick = +1°K. Leertaste geht auch.</div>
+    </div>
+
+    <div class="box">
+      <div class="role"><b>NC</b><span id="nc"></span></div>
+      <div class="role"><b>SC</b><span id="sc"></span></div>
+      <div class="role"><b>QC</b><span id="qc"></span></div>
+      <div class="role"><b>GPU</b><span id="gpu"></span></div>
+      <div class="role"><b>COMMANDER</b><span id="cmd">du</span></div>
+    </div>
+
+    <div class="box">
+      <button id="start">Start</button><button id="stopp">Stopp</button>
+      <button id="weiter">Weiter</button><button id="just">Justieren</button>
+      <div class="small">Start/Weiter: Atom läuft automatisch, je Takt genau +1°K. Justieren: Takt <span id="takt"></span> ms.</div>
+    </div>
+
+    <div class="box">
+      <button id="reset">RESET (Log bleibt, ALT bleibt ZEUGE)</button>
+      <button id="exp">JSON exportieren</button>
+      <button id="prf">Prüfen</button>
+      <div class="small">Log: <span id="logn">0</span> Einträge (nur anhängen) · Zeugen: <span id="zn">0</span></div>
+      <div id="log"></div>
+    </div>
+    <div class="box" id="tests"><div class="small">Tests noch nicht gelaufen.</div></div>
+    <div class="small">Hinweis: „GPU“ heißt hier nur Bewegung: der Atom-Punkt gleitet im Browser-Canvas. Es wird keine echte Grafikkarte gesteuert. Die Phasen-Grenzen 243 / 486 / 728 sind eine Wahl dieser Seite (729 ÷ 3), nicht aus dem Text abgeleitet.</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+//<LOGIC
+const ZIEL = 729, SIDE = 27;
+const TAKT = [500, 150, 40];
+function now(){ return new Date().toISOString(); }
+function addLog(S, type, msg){ S.log.push({timestamp: now(), type, message: msg}); }
+function newState(){ return { k:0, klick:0, auto:0, mode:"STOPP", takt:0, cmd:"—", log:[], zeuge:[] }; }
+function phase(k){
+  if(!Number.isInteger(k) || k < 0 || k > ZIEL) return "UNBEKANNT";
+  if(k === 0) return "START";
+  if(k <= 243) return "ATOM";
+  if(k <= 486) return "ELEMENT";
+  if(k <= 728) return "LAUF";
+  return "HALT";
+}
+function pos(k){ // k = 1..729 → Zelle (Schlangenlinie)
+  const i = k - 1, row = Math.floor(i / SIDE);
+  let col = i % SIDE; if(row % 2) col = SIDE - 1 - col;
+  return {x: col, y: row};
+}
+function step(S, quelle){
+  if(S.k >= ZIEL){ addLog(S, "BLOCKIERT", "HALT · LAUF BLOCKIERT · ZIEL ERREICHT (kein Schritt über 729)"); return false; }
+  S.k++;
+  if(quelle === "klick") S.klick++; else S.auto++;
+  if(S.k === ZIEL){ S.mode = "HALT"; addLog(S, "HALT", "729°K erreicht · ALLES SAGBAR · HALT = ZIEL"); }
+  else if(S.k === 1) addLog(S, "START", "1°K · Start");
+  else if(phase(S.k) !== phase(S.k - 1)) addLog(S, "PHASE", S.k + "°K · Phase " + phase(S.k));
+  return true;
+}
+function command(S, c){
+  S.cmd = c;
+  if(c === "Start"){
+    if(S.mode === "HALT") { addLog(S, "COMMANDER", "Start abgelehnt: HALT = ZIEL"); return false; }
+    S.mode = "LAUF"; addLog(S, "COMMANDER", "Start"); return true;
+  }
+  if(c === "Stopp"){
+    if(S.mode === "LAUF"){ S.mode = "STOPP"; addLog(S, "COMMANDER", "Stopp bei " + S.k + "°K"); return true; }
+    return false;
+  }
+  if(c === "Weiter"){
+    if(S.mode === "STOPP" && S.k > 0 && S.k < ZIEL){ S.mode = "LAUF"; addLog(S, "COMMANDER", "Weiter ab " + S.k + "°K"); return true; }
+    return false;
+  }
+  if(c === "Justieren"){ S.takt = (S.takt + 1) % TAKT.length; addLog(S, "COMMANDER", "Justieren · Takt " + TAKT[S.takt] + " ms"); return true; }
+  return false;
+}
+function qc(S){
+  const p = [];
+  if(typeof S.k !== "number" || typeof S.klick !== "number" || typeof S.auto !== "number")
+    return {status:"UNKNOWN", problems:["Zähler fehlen"]};
+  if(S.k < 0 || S.k > ZIEL) p.push("°K außerhalb 0–729");
+  if(S.k !== S.klick + S.auto) p.push("°K ≠ Klicks + Takte (" + S.k + " ≠ " + (S.klick + S.auto) + ")");
+  if(S.k === ZIEL && S.mode !== "HALT") p.push("729 ohne HALT");
+  if(S.mode === "HALT" && S.k !== ZIEL) p.push("HALT vor 729");
+  return {status: p.length ? "FAIL" : "PASS", problems: p};
+}
+function resetState(S){
+  if(S.k > 0) S.zeuge.push({type:"ALT_LAUF", k:S.k, klick:S.klick, auto:S.auto, timestamp: now()});
+  S.k = 0; S.klick = 0; S.auto = 0; S.mode = "STOPP"; S.cmd = "—";
+  addLog(S, "RESET", "RESET · Log bleibt · ALT bleibt ZEUGE");
+}
+
+function normalTests(){
+  const T = []; const add = (n, ok, d) => T.push({name:n, ok:!!ok, detail:d || ""});
+  add("9 × 9 × 9 = 729", 9 * 9 * 9 === ZIEL && SIDE * SIDE === ZIEL);
+  { const S = newState(); step(S, "klick");
+    add("1 Klick = genau 1°K", S.k === 1 && S.klick === 1 && S.auto === 0);
+    add("QC PASS nach 1 Klick", qc(S).status === "PASS"); }
+  { const S = newState(); let n = 0; for(let i = 0; i < 729; i++) if(step(S, "klick")) n++;
+    add("729 Klicks = 729°K, HALT", S.k === 729 && n === 729 && S.mode === "HALT" && qc(S).status === "PASS", "k=" + S.k);
+    const r = step(S, "klick");
+    add("730. Klick wird abgelehnt, bleibt 729", r === false && S.k === 729 && S.klick === 729); }
+  { const S = newState(); for(let i = 0; i < 100; i++) step(S, "klick"); for(let i = 0; i < 29; i++) step(S, "auto");
+    add("Klicks und Takte zählen zusammen (100 + 29 = 129)", S.k === 129 && S.klick === 100 && S.auto === 29 && qc(S).status === "PASS"); }
+  { const exp = {0:"START",1:"ATOM",243:"ATOM",244:"ELEMENT",486:"ELEMENT",487:"LAUF",728:"LAUF",729:"HALT"};
+    const bad = Object.keys(exp).filter(k => phase(+k) !== exp[k]);
+    add("Phasen-Grenzen 0/1/243/244/486/487/728/729", bad.length === 0, bad.join(",")); }
+  { const seen = new Set(); let inb = true;
+    for(let k = 1; k <= 729; k++){ const q = pos(k); seen.add(q.x + "," + q.y); if(q.x < 0 || q.x > 26 || q.y < 0 || q.y > 26) inb = false; }
+    add("729 Zellen, alle verschieden, alle im Feld", seen.size === 729 && inb);
+    const a = pos(27), b = pos(28);
+    add("Schlangenlinie: 27 und 28 liegen untereinander", a.x === 26 && b.x === 26 && b.y === a.y + 1); }
+  { const S = newState();
+    command(S, "Start"); add("Start → LAUF", S.mode === "LAUF");
+    command(S, "Stopp"); add("Stopp → STOPP", S.mode === "STOPP");
+    step(S, "auto"); command(S, "Weiter"); add("Weiter nach Stopp → LAUF", S.mode === "LAUF");
+    command(S, "Justieren"); add("Justieren: Takt wechselt 500 → 150", S.takt === 1 && TAKT[S.takt] === 150); }
+  { const S = newState(); for(let i = 0; i < 40; i++) step(S, "klick");
+    const n = S.log.length; resetState(S);
+    add("RESET: 0°K, Log wächst, ALT bleibt ZEUGE", S.k === 0 && S.log.length > n && S.zeuge.length === 1 && S.zeuge[0].k === 40); }
+  return T;
+}
+function negativeTests(){
+  const T = []; const add = (n, ok, d) => T.push({name:n, ok:!!ok, detail:d || ""});
+  { const S = newState(); step(S, "klick"); S.k = 5; add("kaputt: °K=5 bei 1 Schritt wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); S.k = 800; S.klick = 800; add("kaputt: °K=800 wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); S.k = -1; S.klick = -1; add("kaputt: °K=-1 wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); S.k = 729; S.klick = 729; S.mode = "LAUF"; add("kaputt: 729 ohne HALT wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); S.k = 10; S.klick = 10; S.mode = "HALT"; add("kaputt: HALT vor 729 wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); delete S.klick; add("fehlende Zähler = UNKNOWN, nicht FAIL und nicht PASS", qc(S).status === "UNKNOWN"); }
+  { const S = newState(); S.k = 729; S.klick = 729; S.mode = "HALT"; add("Start bei 729 abgelehnt", command(S, "Start") === false && S.mode === "HALT"); }
+  { const S = newState(); add("Weiter bei 0°K abgelehnt", command(S, "Weiter") === false && S.mode === "STOPP"); }
+  { const S = newState(); add("unbekannter Befehl abgelehnt", command(S, "Löschen") === false); }
+  { add("phase(730) und phase(-1) = UNBEKANNT", phase(730) === "UNBEKANNT" && phase(-1) === "UNBEKANNT" && phase(1.5) === "UNBEKANNT"); }
+  return T;
+}
+//LOGIC>
+
+// ===== UI =====
+let S = newState(), timer = null, gx = 0, gy = 0, gInit = false;
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d"), C = 14;
+const COL = {ATOM:"#35e6ff", ELEMENT:"#c77dff", LAUF:"#54e28a", HALT:"#ffd11a"};
+
+function ui(){
+  const p = phase(S.k), q = qc(S);
+  $("k").textContent = S.k;
+  $("bar").style.width = (S.k / ZIEL * 100) + "%";
+  $("phase").textContent = "Phase: " + p + " · 1°K → ATOM (bis 243) → ELEMENT (bis 486) → LAUF (bis 728) → 729°K HALT";
+  $("nc").textContent = "Ziel 729°K · noch " + (ZIEL - S.k) + " Schritte";
+  $("sc").textContent = p === "START" ? "wartet auf 1°K" : p;
+  const qe = $("qc"); qe.textContent = q.status + (q.problems.length ? " · " + q.problems.join("; ") : " · Zähler stimmen"); qe.className = q.status === "PASS" ? "ok" : q.status === "FAIL" ? "bad" : "halt";
+  $("gpu").textContent = S.k ? "Atom auf Zelle " + pos(S.k).x + "," + pos(S.k).y + " · Modus " + S.mode : "Atom ruht · Modus " + S.mode;
+  $("cmd").textContent = "du · letzter Befehl: " + S.cmd;
+  $("takt").textContent = TAKT[S.takt];
+  $("one").disabled = S.k >= ZIEL;
+  $("start").disabled = S.mode === "LAUF" || S.mode === "HALT";
+  $("stopp").disabled = S.mode !== "LAUF";
+  $("weiter").disabled = !(S.mode === "STOPP" && S.k > 0 && S.k < ZIEL);
+  $("logn").textContent = S.log.length; $("zn").textContent = S.zeuge.length;
+  const lg = $("log"); lg.innerHTML = "";
+  S.log.slice(-12).reverse().forEach(l => { const d = document.createElement("div"); d.textContent = l.timestamp.slice(11, 19) + " " + l.type + " · " + l.message; lg.appendChild(d); });
+}
+function frame(){
+  ctx.fillStyle = "#050806"; ctx.fillRect(0, 0, cv.width, cv.height);
+  for(let k = 1; k <= ZIEL; k++){
+    const q = pos(k);
+    if(k <= S.k){ ctx.fillStyle = COL[phase(k)] || "#888"; ctx.globalAlpha = 0.55; }
+    else { ctx.fillStyle = "#13201a"; ctx.globalAlpha = 1; }
+    ctx.fillRect(q.x * C + 1, q.y * C + 1, C - 2, C - 2);
+  }
+  ctx.globalAlpha = 1;
+  const t = S.k ? pos(S.k) : {x:0, y:0};
+  if(!gInit){ gx = t.x; gy = t.y; gInit = true; }
+  gx += (t.x - gx) * 0.25; gy += (t.y - gy) * 0.25;
+  if(S.k){
+    const r = C * (0.6 + 0.15 * Math.sin(Date.now() / 150));
+    ctx.fillStyle = "#ffd11a"; ctx.beginPath(); ctx.arc(gx * C + C / 2, gy * C + C / 2, r, 0, Math.PI * 2); ctx.fill();
+  }
+  requestAnimationFrame(frame);
+}
+function tick(){
+  clearTimeout(timer);
+  if(S.mode !== "LAUF") return;
+  timer = setTimeout(() => { step(S, "auto"); ui(); tick(); }, TAKT[S.takt]);
+}
+function cmd(c){ command(S, c); ui(); tick(); }
+$("one").addEventListener("click", () => { step(S, "klick"); ui(); tick(); });
+$("start").addEventListener("click", () => cmd("Start"));
+$("stopp").addEventListener("click", () => cmd("Stopp"));
+$("weiter").addEventListener("click", () => cmd("Weiter"));
+$("just").addEventListener("click", () => cmd("Justieren"));
+document.addEventListener("keydown", e => {
+  if(e.code !== "Space" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target || {}; if(/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName || "")) return;
+  e.preventDefault(); step(S, "klick"); ui(); tick();
+});
+$("reset").addEventListener("click", () => { resetState(S); clearTimeout(timer); ui(); });
+$("exp").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({exported: now(), zeuge: S.zeuge, log: S.log}, null, 2)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "nc-729k-log.json"; a.click();
+  addLog(S, "EXPORT", "Log exportiert (" + S.log.length + " Einträge)"); ui();
+});
+$("prf").addEventListener("click", () => {
+  const N = normalTests(), X = negativeTests(), all = N.concat(X);
+  const bad = all.filter(t => !t.ok).length, box = $("tests"); box.innerHTML = "";
+  const h = document.createElement("div"); h.className = bad ? "bad" : "ok";
+  h.textContent = (bad ? "FAIL · " + bad + " rot" : "PASS") + " · " + N.length + " Normal + " + X.length + " Fehlschlag-Tests"; box.appendChild(h);
+  all.forEach(t => { const d = document.createElement("div"); d.className = t.ok ? "ok" : "bad"; d.textContent = (t.ok ? "✔ " : "✘ ") + t.name + (!t.ok && t.detail ? " — " + t.detail : ""); box.appendChild(d); });
+  addLog(S, "TEST", "Prüfen: " + (bad ? "FAIL " + bad : "PASS") + " (" + all.length + ")"); ui();
+});
+ui(); frame();
+</script>
+</body>
+</html>
