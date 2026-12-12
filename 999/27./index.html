@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#04060a">
+  <title>NC · HDF Resolver · AUA · HALT · ZEUGE</title>
+  <style>
+    :root {
+      --bg: #04060a;
+      --surface: #0b1018;
+      --line: #243425;
+      --text: #e6efe8;
+      --muted: #8696a6;
+      --yellow: #ffd11a;
+      --green: #54e28a;
+      --red: #ff5470;
+      --cyan: #35e6ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 Consolas, ui-monospace, monospace;
+    }
+
+    .wrap { max-width: 1120px; margin: auto; }
+
+    header, .row, .toolbar, .chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    header {
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    h1 { margin: 0; color: var(--yellow); font-size: 20px; }
+    h2 {
+      margin: 0 0 9px;
+      color: var(--yellow);
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    h3 { margin: 0 0 8px; font-size: 13px; }
+    p { margin: 5px 0 0; }
+    .muted { color: var(--muted); font-size: 11px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+
+    .chip {
+      padding: 3px 9px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .chip.good { color: var(--green); border-color: var(--green); }
+    .chip.warn { color: var(--yellow); border-color: var(--yellow); }
+    .chip.bad { color: var(--red); border-color: var(--red); }
+
+    input, select, button {
+      color: var(--text);
+      font: inherit;
+    }
+
+    input, select {
+      min-height: 36px;
+      padding: 7px 9px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #05080d;
+    }
+
+    input[type="text"] { flex: 1; min-width: 180px; }
+
+    button {
+      min-height: 34px;
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #121a26;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    button:hover { border-color: var(--yellow); }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--yellow);
+      outline-offset: 2px;
+    }
+
+    .command-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .command, .result, .log {
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #05080d;
+    }
+
+    .command {
+      padding: 7px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .command.active { border-color: var(--yellow); color: var(--yellow); }
+
+    .matrix {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(28px, 1fr));
+      gap: 4px;
+      margin-top: 10px;
+    }
+
+    .cell {
+      aspect-ratio: 1;
+      min-width: 0;
+      padding: 2px;
+      font-size: 10px;
+    }
+
+    .cell.selected {
+      border-color: var(--cyan);
+      color: #041014;
+      background: var(--cyan);
+    }
+
+    .result {
+      min-height: 120px;
+      padding: 10px;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-top: 10px;
+    }
+
+    .step {
+      padding: 7px 4px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 10px;
+    }
+
+    .step.active { border-color: var(--yellow); color: var(--yellow); }
+    .step.done { border-color: var(--green); color: var(--green); }
+
+    .status {
+      font-size: 25px;
+      font-weight: 800;
+    }
+
+    .wait { color: #ccc; }
+    .signal { color: var(--cyan); }
+    .zeuge { color: var(--green); }
+    .halt { color: var(--yellow); }
+    .aua { color: var(--red); }
+
+    .pass { color: var(--green); }
+    .fail { color: var(--red); }
+
+    .log {
+      max-height: 210px;
+      padding: 9px;
+      overflow: auto;
+      color: var(--muted);
+      font-size: 11px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    pre {
+      margin: 8px 0 0;
+      max-height: 190px;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 11px;
+    }
+
+    .toolbar { margin-top: 9px; }
+    .yellow { color: var(--yellow); }
+    .divider { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div>
+        <h1>NC · HDF RESOLVER · AUA · HALT · ZEUGE</h1>
+        <p class="muted">INDEX → RESOLVER → COMMANDS → ROOM81 · SIGNAL → ECHO → ZEUGE → HALT</p>
+      </div>
+      <div class="chips">
+        <span class="chip" id="resolverStatus">BEREIT</span>
+        <span class="chip" id="selectedAddress">KEIN FELD</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>HDF · Index / Auftrag</h2>
+        <form id="resolverForm" class="row">
+          <label class="muted" for="query">Name oder #ID</label>
+          <input id="query" type="text" value="#SLIDE" autocomplete="off">
+          <button type="submit">AUFLÖSEN</button>
+        </form>
+
+        <div class="toolbar">
+          <label class="muted" for="rowSelect">9er-Zeile</label>
+          <select id="rowSelect"></select>
+          <button type="button" id="runRow">ZEILE ANZEIGEN</button>
+          <button type="button" id="runAll">81 ADRESSEN</button>
+        </div>
+
+        <div class="command-list" id="commands"></div>
+
+        <div class="steps" id="steps">
+          <div class="step">INDEX</div>
+          <div class="step">RESOLVER</div>
+          <div class="step">COMMANDS</div>
+          <div class="step">81.room</div>
+          <div class="step">HOME</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Resolver-Ausgabe</h2>
+        <div class="result" id="resolverResult" aria-live="polite">
+          Auftrag eingeben und „Auflösen“ wählen.
+        </div>
+        <div class="toolbar">
+          <button type="button" id="copyResult">AUSGABE KOPIEREN</button>
+        </div>
+        <pre id="routePreview"></pre>
+      </section>
+
+      <section class="panel">
+        <h2>ROOM81 · 9 × 9</h2>
+        <p class="muted">Zeilen d e i n o r s u w · Feld anklicken zum Adressieren</p>
+        <div class="matrix" id="matrix"></div>
+      </section>
+
+      <section class="panel">
+        <h2>AUA · HALT · ZEUGE</h2>
+        <div class="muted">Status</div>
+        <div id="signalStatus" class="status wait">WAIT</div>
+
+        <div class="toolbar">
+          <button type="button" id="btnSignal">SIGNAL → ECHO</button>
+          <button type="button" id="btnFail">SIGNAL → KEIN ECHO</button>
+          <button type="button" id="btnReset">RESET</button>
+        </div>
+
+        <hr class="divider">
+
+        <div class="row">
+          <div class="chip" id="haltView">HALT NICHT ERREICHT</div>
+          <div class="chip" id="zeugenView">ZEUGEN 0</div>
+        </div>
+
+        <h3 style="margin-top:14px">Automatische Tests</h3>
+        <div id="testResults" aria-live="polite">Tests werden ausgeführt …</div>
+      </section>
+
+      <section class="panel">
+        <h2>Änderungslog · JSON Import / Export</h2>
+        <div class="toolbar">
+          <button type="button" id="btnExport">LOG ALS JSON EXPORTIEREN</button>
+          <label class="muted" for="importFile">JSON importieren</label>
+          <input id="importFile" type="file" accept=".json,application/json">
+        </div>
+        <p class="muted">Import hängt die Einträge an, aber nur wenn die gesamte Datei gültig ist. Nichts wird ersetzt.</p>
+        <div id="log" class="log" style="margin-top:9px" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    "use strict";
+
+    const ROWS = ["d", "e", "i", "n", "o", "r", "s", "u", "w"];
+
+    const COMMANDS = Object.freeze({
+      d: "TMP.1", e: "TMP.2", i: "TMP.3",
+      n: "TMP.4", o: "TMP.5", r: "TMP.6",
+      s: "TMP.7", u: "TMP.8", w: "TMP.9"
+    });
+
+    const ROOM81 = Object.freeze(
+      Object.fromEntries(
+        ROWS.flatMap((row, rowIndex) =>
+          Array.from({ length: 9 }, (_, colIndex) => [
+            `${row}${colIndex + 1}`,
+            `TMP.${rowIndex + 1}.${colIndex + 1}`
+          ])
+        )
+      )
+    );
+
+    const ROUTES = Object.freeze({
+      SLIDE: { file: "SLIDE.hdf", path: "/SLIDE/HDF/" },
+      ID: { file: "ID.hdf", path: "/SLIDE/ID/" },
+      HDFRESPO: { file: "HDFRESPO.hdf", path: "/HDF/respo/" }
+    });
+
+    const state = {
+      signalStatus: "WAIT",
+      halt: false,
+      witnesses: [],
+      log: [],
+      busy: false
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const matrix = $("matrix");
+
+    function addLog(type, message, details = {}) {
+      state.log.push({
+        timestamp: new Date().toISOString(),
+        type,
+        message,
+        ...details
+      });
+
+      renderLog();
+    }
+
+    function renderLog() {
+      $("log").textContent = state.log
+        .slice(-300)
+        .reverse()
+        .map((entry) =>
+          `${entry.timestamp} | ${entry.type} | ${entry.message}`
+        )
+        .join("\n");
+    }
+
+    function renderSignal() {
+      const status = $("signalStatus");
+      status.textContent = state.signalStatus;
+      status.className = `status ${state.signalStatus.toLowerCase()}`;
+
+      const halt = $("haltView");
+      halt.textContent = state.halt ? "HALT ERREICHT" : "HALT NICHT ERREICHT";
+      halt.className = `chip ${state.halt ? "good" : ""}`;
+
+      $("zeugenView").textContent = `ZEUGEN ${state.witnesses.length}`;
+      $("btnSignal").disabled = state.busy;
+      $("btnFail").disabled = state.busy;
+    }
+
+    function normalizeQuery(value) {
+      return String(value ?? "")
+        .trim()
+        .replace(/^#+/, "")
+        .replace(/\.hdf$/i, "")
+        .toUpperCase();
+    }
+
+    function resolve(query) {
+      const id = normalizeQuery(query);
+      if (!id) return { ok: false, error: "Leerer Auftrag." };
+
+      const route = Object.hasOwn(ROUTES, id) ? ROUTES[id] : null;
+      if (!route) {
+        return {
+          ok: false,
+          id,
+          error: `Unbekannter Auftrag: ${id}`,
+          suggestion: `${id}.hdf`
+        };
+      }
+
+      return { ok: true, id, ...route };
+    }
+
+    function setResolverStatus(text, kind = "") {
+      const el = $("resolverStatus");
+      el.textContent = text;
+      el.className = `chip ${kind}`.trim();
+    }
+
+    function renderCommands(activeRow = "") {
+      $("commands").innerHTML = ROWS.map((row) => `
+        <div class="command ${row === activeRow ? "active" : ""}">
+          <b>${row.toUpperCase()}</b> → ${COMMANDS[row]}
+        </div>
+      `).join("");
+    }
+
+    function renderSteps(doneThrough = -1, active = -1) {
+      [...$("steps").children].forEach((node, index) => {
+        node.className = "step";
+        if (index <= doneThrough) node.classList.add("done");
+        if (index === active) node.classList.add("active");
+      });
+    }
+
+    function buildMatrix() {
+      for (const row of ROWS) {
+        for (let col = 1; col <= 9; col++) {
+          const key = `${row}${col}`;
+          const button = document.createElement("button");
+
+          button.type = "button";
+          button.className = "cell";
+          button.textContent = key;
+          button.dataset.key = key;
+          button.title = `${key.toUpperCase()} → ${ROOM81[key]}`;
+          button.addEventListener("click", () => selectCell(key));
+
+          matrix.append(button);
+        }
+      }
+    }
+
+    function buildRowSelect() {
+      $("rowSelect").innerHTML = ROWS.map((row, index) =>
+        `<option value="${row}">${index + 1} · ${row.toUpperCase()} → ${COMMANDS[row]}</option>`
+      ).join("");
+    }
+
+    function selectCell(key) {
+      [...matrix.children].forEach((button) => {
+        button.classList.toggle("selected", button.dataset.key === key);
+      });
+
+      $("selectedAddress").textContent =
+        `${key.toUpperCase()} → ${ROOM81[key]}`;
+
+      $("resolverResult").textContent =
+        `ROOM81.${key} = ${ROOM81[key]}\n` +
+        `COMMANDS.${key[0]} = ${COMMANDS[key[0]]}\n` +
+        `Zeile ${ROWS.indexOf(key[0]) + 1}, Spalte ${key.slice(1)}`;
+
+      renderCommands(key[0]);
+      addLog("ADRESSE", `${key.toUpperCase()} → ${ROOM81[key]}`);
+    }
+
+    function handleResolve(event) {
+      event.preventDefault();
+
+      const result = resolve($("query").value);
+
+      if (!result.ok) {
+        setResolverStatus("NICHT GEFUNDEN", "bad");
+        $("resolverResult").textContent =
+          `ANOMALIE · ${result.error}` +
+          (result.suggestion ? `\nKandidat: ${result.suggestion}` : "");
+        renderSteps(-1, 1);
+        addLog("RESOLVER_FEHLER", result.error);
+        return;
+      }
+
+      setResolverStatus("AUFGELÖST", "good");
+      $("resolverResult").textContent =
+        `INDEX → RESOLVER → AUFTRAG\n\n` +
+        `ID:      ${result.id}\n` +
+        `Datei:   ${result.file}\n` +
+        `Pfad:    ${result.path}\n` +
+        `Hinweis: Demo-Vorschau; es wurde keine Datei geöffnet.`;
+
+      renderSteps(4);
+      addLog("RESOLVER", `#${result.id} → ${result.file} → ${result.path}`);
+    }
+
+    function runRow() {
+      const row = $("rowSelect").value;
+      const index = ROWS.indexOf(row) + 1;
+      const fields = Array.from({ length: 9 }, (_, i) => {
+        const key = `${row}${i + 1}`;
+        return `${key.toUpperCase()} → ${ROOM81[key]}`;
+      });
+
+      $("resolverResult").textContent =
+        `ZEILE ${index} · COMMANDS.${row} = ${COMMANDS[row]}\n\n` +
+        fields.join("\n");
+
+      renderCommands(row);
+      renderSteps(2, 3);
+      setResolverStatus(`ZEILE ${row.toUpperCase()}`, "good");
+      addLog("ROOM81_ZEILE", `Zeile ${row.toUpperCase()} angezeigt`);
+    }
+
+    function runAll() {
+      $("resolverResult").textContent =
+        `ROOM81 · ${Object.keys(ROOM81).length} Adressen\n` +
+        `Zeilen: ${ROWS.join(" ")}\nSpalten: 1–9\n\n` +
+        Object.entries(ROOM81)
+          .map(([key, path]) => `${key.toUpperCase()} → ${path}`)
+          .join("\n");
+
+      renderSteps(4);
+      setResolverStatus("81 ADRESSEN", "good");
+      addLog("ROOM81", "Alle 81 Demo-Adressen angezeigt");
+    }
+
+    // ---- gemeinsame Signal-Kette (App und Tests nutzen denselben Weg) ----
+    function newSig() { return { signalStatus: "WAIT", halt: false, witnesses: [] }; }
+
+    function applySig(S, ev, extra) {
+      switch (ev) {
+        case "SIGNAL": S.signalStatus = "SIGNAL"; break;
+        case "ECHO":   S.signalStatus = "ECHO"; break;
+        case "ZEUGE":
+          S.signalStatus = "ZEUGE";
+          S.witnesses.push({ latencyMs: Number(extra.latency.toFixed(3)), echo: true, timestamp: new Date().toISOString() });
+          break;
+        case "HALT":   S.signalStatus = "HALT"; S.halt = true; break;
+        case "AUA":    S.signalStatus = "AUA"; S.halt = false; break;
+        default: throw new Error(`Unbekanntes Ereignis: ${ev}`);
+      }
+    }
+
+    const eventsFor = (echo) => (echo ? ["ECHO", "ZEUGE", "HALT"] : ["AUA"]);
+
+    // Simulierter Transport: Echo nach echoMs, sonst Timeout nach failMs
+    function transport(echo, t) {
+      const start = performance.now();
+      return new Promise((resolve) =>
+        setTimeout(() => resolve({ echo, latency: performance.now() - start }), echo ? t.echoMs : t.failMs));
+    }
+
+    async function runSigChain(S, echo, t) {
+      const seen = [];
+      applySig(S, "SIGNAL"); seen.push(S.signalStatus);
+      const r = await transport(echo, t);
+      for (const ev of eventsFor(r.echo)) { applySig(S, ev, r); seen.push(S.signalStatus); }
+      return { seen, r };
+    }
+
+    function sigInvariants(S) {
+      const errs = [];
+      if (S.halt && S.signalStatus !== "HALT") errs.push(`halt=true, aber Status ${S.signalStatus}`);
+      if (S.halt && S.witnesses.length === 0) errs.push("HALT ohne Zeugen");
+      if (S.signalStatus === "AUA" && S.halt) errs.push("AUA, aber halt=true");
+      if (S.signalStatus === "WAIT" && (S.halt || S.witnesses.length)) errs.push("WAIT, aber nicht leer");
+      return errs;
+    }
+
+    async function fire(echo) {
+      if (state.busy) return;
+      state.busy = true;
+      applySig(state, "SIGNAL");
+      renderSignal();
+      addLog("SIGNAL", echo ? "Signal gesendet" : "Signal gesendet; Echo wird erwartet");
+
+      const r = await transport(echo, { echoMs: 5, failMs: 100 });
+      for (const ev of eventsFor(r.echo)) {
+        applySig(state, ev, r);
+        const w = state.witnesses[state.witnesses.length - 1];
+        addLog(ev,
+          ev === "ECHO" ? `Echo erhalten (${r.latency.toFixed(1)} ms)` :
+          ev === "ZEUGE" ? `Zeuge #${state.witnesses.length}` :
+          ev === "HALT" ? "Echo bezeugt; HALT erreicht" :
+          "Fehlerpfad: kein Echo empfangen",
+          ev === "ZEUGE" ? w : {});
+      }
+      state.busy = false;
+      renderSignal();
+    }
+
+    const signalSuccess = () => fire(true);
+    const signalFail = () => fire(false);
+
+    function resetSystem() {
+      state.signalStatus = "WAIT";
+      state.halt = false;
+      state.witnesses = [];
+      state.busy = false;
+      renderSignal();
+      addLog("RESET", "Signalzustand und Zeugen zurückgesetzt; Log bleibt erhalten");
+    }
+
+    function validateImportedLog(data) {
+      if (!Array.isArray(data)) return false;
+
+      return data.every((entry) =>
+        entry !== null &&
+        typeof entry === "object" &&
+        typeof entry.timestamp === "string" &&
+        !Number.isNaN(Date.parse(entry.timestamp)) &&
+        typeof entry.type === "string" &&
+        typeof entry.message === "string"
+      );
+    }
+
+    async function importLog(file) {
+      try {
+        const json = JSON.parse(await file.text());
+
+        if (!validateImportedLog(json)) {
+          throw new Error("Ungültige Log-Struktur");
+        }
+
+        state.log.push(...json);
+        renderLog();
+        addLog("IMPORT", `${json.length} Logeinträge angehängt`);
+      } catch (error) {
+        alert(`Importfehler: ${error.message}`);
+        addLog("IMPORT_FEHLER", error.message);
+      } finally {
+        $("importFile").value = "";
+      }
+    }
+
+    function exportLog() {
+      const blob = new Blob(
+        [JSON.stringify(state.log, null, 2)],
+        { type: "application/json" }
+      );
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "nc-aua-log.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+
+      addLog("EXPORT", `${state.log.length} Logeinträge exportiert`);
+    }
+
+    function renderTests(results) {
+      $("testResults").innerHTML = results.map((test) => `
+        <div class="${test.passed ? "pass" : "fail"}">
+          ${test.passed ? "PASS" : "FAIL"} · ${test.name}
+          <span class="muted">— ${test.message}</span>
+        </div>
+      `).join("");
+    }
+
+    const FAST = { echoMs: 1, failMs: 1 };
+
+    async function runTests() {
+      const results = [];
+      const add = (name, errs, okMsg) =>
+        results.push({ name, passed: errs.length === 0, message: errs.length ? errs.join("; ") : okMsg });
+
+      // GATE: Invarianten im Start-, Erfolgs- und Fehlerzustand
+      {
+        const errs = [...sigInvariants(newSig())];
+        const ok = newSig(); await runSigChain(ok, true, FAST); errs.push(...sigInvariants(ok));
+        const bad = newSig(); await runSigChain(bad, false, FAST); errs.push(...sigInvariants(bad));
+        if (!ok.halt) errs.push("Erfolgspfad: HALT nicht erreicht");
+        if (bad.halt) errs.push("Fehlerpfad: HALT fälschlich erreicht");
+        add("GATE", errs, "Invarianten gelten in allen Zuständen");
+      }
+
+      // BIO: Echo kommt nur auf dem Echo-Pfad, Latenz ist messbar
+      {
+        const ok = await transport(true, FAST);
+        const no = await transport(false, FAST);
+        const errs = [];
+        if (ok.echo !== true) errs.push("Echo fehlt trotz Echo-Pfad");
+        if (!(Number.isFinite(ok.latency) && ok.latency >= 0)) errs.push("Latenz ungültig");
+        if (no.echo !== false) errs.push("Echo trotz Kein-Echo-Pfad");
+        add("BIO", errs, `Echo-Timing ${ok.latency.toFixed(1)} ms (simuliert)`);
+      }
+
+      // CHAIN: tatsächlich durchlaufene Folge
+      {
+        const good = await runSigChain(newSig(), true, FAST);
+        const bad = await runSigChain(newSig(), false, FAST);
+        const errs = [];
+        if (good.seen.join() !== "SIGNAL,ECHO,ZEUGE,HALT") errs.push(`Erfolg: ${good.seen.join(">")}`);
+        if (bad.seen.join() !== "SIGNAL,AUA") errs.push(`Fehler: ${bad.seen.join(">")}`);
+        add("CHAIN", errs, "SIGNAL→ECHO→ZEUGE→HALT und SIGNAL→AUA");
+      }
+
+      // RESOLVER: gültige und ungültige Aufträge
+      {
+        const errs = [];
+        const a = resolve("#SLIDE"), b = resolve("slide.hdf"), c = resolve("#NOPE");
+        if (!(a.ok && a.file === "SLIDE.hdf")) errs.push("#SLIDE nicht aufgelöst");
+        if (!(b.ok && b.file === "SLIDE.hdf")) errs.push("slide.hdf nicht aufgelöst");
+        if (c.ok) errs.push("#NOPE fälschlich aufgelöst");
+        for (const evil of ["constructor", "__proto__", "toString"]) {
+          if (resolve(evil).ok) errs.push(`${evil} fälschlich aufgelöst`);
+        }
+        if (resolve("").ok) errs.push("Leerer Auftrag akzeptiert");
+        add("RESOLVER", errs, "#SLIDE ok, Unbekanntes und Leeres abgelehnt");
+      }
+
+      // ROOM81: Vollständigkeit und Eckpunkte
+      {
+        const errs = [];
+        const keys = Object.keys(ROOM81);
+        if (keys.length !== 81) errs.push(`${keys.length} statt 81 Adressen`);
+        if (new Set(Object.values(ROOM81)).size !== 81) errs.push("Adressen nicht eindeutig");
+        if (ROOM81.d1 !== "TMP.1.1") errs.push("d1 falsch");
+        if (ROOM81.w9 !== "TMP.9.9") errs.push("w9 falsch");
+        add("ROOM81", errs, "81 eindeutige Adressen, d1 und w9 stimmen");
+      }
+
+      renderTests(results);
+      results.forEach((test) =>
+        addLog("TEST", `${test.name}: ${test.passed ? "PASS" : "FAIL"} — ${test.message}`)
+      );
+      return results;
+    }
+
+    $("resolverForm").addEventListener("submit", handleResolve);
+    $("runRow").addEventListener("click", runRow);
+    $("runAll").addEventListener("click", runAll);
+
+    $("copyResult").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText($("resolverResult").textContent);
+        setResolverStatus("KOPIERT", "good");
+        addLog("CLIPBOARD", "Resolver-Ausgabe kopiert");
+      } catch {
+        setResolverStatus("KOPIEREN NICHT VERFÜGBAR", "warn");
+        addLog("HINWEIS", "Clipboard-API ist nicht verfügbar");
+      }
+    });
+
+    $("btnSignal").addEventListener("click", signalSuccess);
+    $("btnFail").addEventListener("click", signalFail);
+    $("btnReset").addEventListener("click", resetSystem);
+    $("btnExport").addEventListener("click", exportLog);
+    $("importFile").addEventListener("change", (event) => {
+      const file = event.target.files?.[0];
+      if (file) importLog(file);
+    });
+
+    $("routePreview").textContent = Object.entries(ROUTES)
+      .map(([id, route]) => `#${id}\n→ ${route.file}\n→ ${route.path}`)
+      .join("\n\n");
+
+    buildMatrix();
+    buildRowSelect();
+    renderCommands();
+    renderSignal();
+    renderLog();
+    addLog("START", "NC-Demo bereit");
+    runTests();
+  </script>
+</body>
+</html>
