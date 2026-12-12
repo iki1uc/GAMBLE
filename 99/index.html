@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AUA · HALT · ZEUGE</title>
+<style>
+body{background:#0b0f0c;color:#e6efe0;font-family:Consolas,monospace;margin:0;padding:20px}
+.wrap{max-width:900px;margin:auto}
+.panel{border:1px solid #243425;background:#101710;padding:15px;margin-bottom:12px}
+h1{color:#ffd11a}
+h3{margin:0 0 8px}
+button{padding:10px 14px;cursor:pointer;margin:0 6px 6px 0;font-family:inherit}
+.status{font-size:24px;font-weight:bold}
+.wait{color:#ccc}.signal{color:#35e6ff}.echo{color:#35e6ff}
+.zeuge{color:#54e28a}.halt{color:#ffd11a}.aua{color:#ff5470}
+.pass{color:#54e28a}.fail{color:#ff5470}
+.log{white-space:pre-wrap;max-height:220px;overflow:auto;font-size:13px}
+.small{color:#8a9a88;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>AUA · HALT · ZEUGE</h1>
+
+<div class="panel">
+  <div>Status</div>
+  <div id="status" class="status wait">WAIT</div>
+</div>
+
+<div class="panel">
+  <button id="good">SIGNAL → ECHO</button>
+  <button id="bad">SIGNAL → KEIN ECHO</button>
+  <button id="exportBtn">LOG EXPORT (JSON)</button>
+  <button id="resetBtn">RESET</button>
+  <div class="small">Das Echo ist simuliert. RESET setzt Status, HALT und Zeugen zurück. Das Log bleibt (ADD / MORE, nie DELETE).</div>
+</div>
+
+<div class="panel"><h3>HALT</h3><div id="haltDisplay">NICHT ERREICHT</div></div>
+<div class="panel"><h3>ZEUGEN</h3><div id="zeugen">0</div></div>
+
+<div class="panel">
+  <h3>Systemtests</h3>
+  <div id="tests">läuft …</div>
+  <button id="retestBtn">TESTS NEU STARTEN</button>
+</div>
+
+<div class="panel"><h3>Änderungslog</h3><div id="log" class="log"></div></div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ---------- Kern: Zustand + Übergänge (ein Weg für App UND Tests) ---------- */
+function newState(){ return { status:"WAIT", halt:false, zeugen:[] }; }
+
+// Reducer: wendet genau ein Ereignis auf einen Zustand an
+function apply(S, ev, extra){
+  switch(ev){
+    case "SIGNAL": S.status = "SIGNAL"; break;
+    case "ECHO":   S.status = "ECHO"; break;
+    case "ZEUGE":  S.status = "ZEUGE"; S.zeugen.push({ latency: extra.latency, echo:true, time: Date.now() }); break;
+    case "HALT":   S.status = "HALT"; S.halt = true; break;
+    case "AUA":    S.status = "AUA"; S.halt = false; break;
+    default: throw new Error("Unbekanntes Ereignis: " + ev);
+  }
+}
+const eventsFor = echo => echo ? ["ECHO","ZEUGE","HALT"] : ["AUA"];
+
+// Simulierter Transport: Echo kommt nach echoMs, sonst Timeout nach failMs
+function transport(echo, t){
+  const start = performance.now();
+  return new Promise(resolve => setTimeout(
+    () => resolve({ echo, latency: performance.now() - start }),
+    echo ? t.echoMs : t.failMs));
+}
+
+// Ein kompletter Durchlauf auf beliebigem Zustand; gibt die Status-Folge zurück
+async function runChain(S, echo, t){
+  const seen = [];
+  apply(S, "SIGNAL"); seen.push(S.status);
+  const r = await transport(echo, t);
+  for(const ev of eventsFor(r.echo)){ apply(S, ev, r); seen.push(S.status); }
+  return { seen, r };
+}
+
+// Invarianten, die in JEDEM Zustand gelten müssen
+function invariants(S){
+  const errs = [];
+  if(S.halt && S.status !== "HALT") errs.push("halt=true, aber Status " + S.status);
+  if(S.halt && S.zeugen.length === 0) errs.push("HALT ohne Zeugen");
+  if(S.status === "AUA" && S.halt) errs.push("AUA, aber halt=true");
+  if(S.status === "WAIT" && (S.halt || S.zeugen.length)) errs.push("WAIT, aber nicht leer");
+  return errs;
+}
+
+/* ---------- App-Zustand + Log ---------- */
+const state = newState();
+const log = [];
+
+function addLog(type, message){
+  log.push({ timestamp: new Date().toISOString(), type, message });
+  renderLog();
+}
+function renderLog(){
+  $("log").textContent = log.slice().reverse()
+    .map(e => e.timestamp.slice(11,23) + " | " + e.type + " | " + e.message).join("\n");
+}
+function render(){
+  $("status").textContent = state.status;
+  $("status").className = "status " + state.status.toLowerCase();
+  $("haltDisplay").textContent = state.halt ? "HALT ERREICHT" : "NICHT ERREICHT";
+  $("zeugen").textContent = state.zeugen.length;
+}
+
+let busy = false;
+async function fire(echo){
+  if(busy) return;
+  busy = true;
+  apply(state, "SIGNAL"); render(); addLog("SIGNAL", "Signal gesendet");
+  const r = await transport(echo, { echoMs: 5, failMs: 100 });
+  for(const ev of eventsFor(r.echo)){
+    apply(state, ev, r);
+    const msg = ev === "ECHO"  ? "Echo erhalten (" + r.latency.toFixed(1) + " ms)"
+              : ev === "ZEUGE" ? "Zeuge #" + state.zeugen.length
+              : ev === "HALT"  ? "HALT bestätigt"
+              : "FEHLER: Echo fehlt";
+    addLog(ev, msg);
+    render();
+  }
+  busy = false;
+}
+
+function resetSystem(){
+  const n = state.zeugen.length;
+  Object.assign(state, newState());
+  addLog("RESET", "Zurückgesetzt (" + n + " Zeugen verworfen, Log bleibt)");
+  render();
+}
+
+function exportLog(){
+  const data = { exported: new Date().toISOString(), zeugen: state.zeugen, log };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type:"application/json" }));
+  a.download = "aua-log.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  addLog("EXPORT", log.length + " Einträge exportiert");
+}
+
+/* ---------- Tests: prüfen wirklich, sonst FAIL (kein Fake-Pass) ---------- */
+const FAST = { echoMs: 1, failMs: 1 };
+
+async function gateTest(){
+  // GATE: Invarianten gelten im Startzustand, nach Erfolg und nach Fehler
+  const errs = [];
+  const S0 = newState();
+  errs.push(...invariants(S0));
+  const S1 = newState(); await runChain(S1, true, FAST);  errs.push(...invariants(S1));
+  const S2 = newState(); await runChain(S2, false, FAST); errs.push(...invariants(S2));
+  if(!S1.halt) errs.push("Erfolgspfad: HALT nicht erreicht");
+  if(S2.halt)  errs.push("Fehlerpfad: HALT fälschlich erreicht");
+  return { name:"GATE", passed: errs.length === 0, detail: errs.join("; ") };
+}
+
+async function bioTest(){
+  // BIO: Signal → Echo wirklich durchlaufen, Latenz gemessen; ohne Echo kommt keins
+  const ok = await transport(true, FAST);
+  const no = await transport(false, FAST);
+  const errs = [];
+  if(ok.echo !== true) errs.push("Echo fehlt trotz Echo-Pfad");
+  if(!(Number.isFinite(ok.latency) && ok.latency >= 0)) errs.push("Latenz ungültig");
+  if(no.echo !== false) errs.push("Echo trotz Kein-Echo-Pfad");
+  return { name:"BIO", passed: errs.length === 0, detail: errs.join("; ") };
+}
+
+async function chainTest(){
+  // CHAIN: tatsächlich durchlaufene Status-Folge muss exakt stimmen
+  const good = await runChain(newState(), true, FAST);
+  const bad  = await runChain(newState(), false, FAST);
+  const wantGood = "SIGNAL,ECHO,ZEUGE,HALT", wantBad = "SIGNAL,AUA";
+  const errs = [];
+  if(good.seen.join() !== wantGood) errs.push("Erfolg: " + good.seen.join(">") + " statt " + wantGood);
+  if(bad.seen.join()  !== wantBad)  errs.push("Fehler: " + bad.seen.join(">") + " statt " + wantBad);
+  return { name:"CHAIN", passed: errs.length === 0, detail: errs.join("; ") };
+}
+
+async function runTests(){
+  $("tests").textContent = "läuft …";
+  const results = [];
+  for(const fn of [gateTest, bioTest, chainTest]){
+    try { results.push(await fn()); }
+    catch(e){ results.push({ name: fn.name.replace("Test","").toUpperCase(), passed:false, detail:String(e) }); }
+  }
+  const box = $("tests"); box.textContent = "";
+  results.forEach(t => {
+    const d = document.createElement("div");
+    d.className = t.passed ? "pass" : "fail";
+    d.textContent = t.name + ": " + (t.passed ? "PASS" : "FAIL" + (t.detail ? " — " + t.detail : ""));
+    box.appendChild(d);
+    addLog("TEST", t.name + ": " + (t.passed ? "PASS" : "FAIL — " + t.detail));
+  });
+  return results;
+}
+
+$("good").onclick = () => fire(true);
+$("bad").onclick = () => fire(false);
+$("resetBtn").onclick = resetSystem;
+$("exportBtn").onclick = exportLog;
+$("retestBtn").onclick = runTests;
+
+render();
+runTests();
+</script>
+</body>
+</html>
