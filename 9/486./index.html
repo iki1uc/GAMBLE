@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B · SCHALT-O-MATIC verbindet INDEX · MOVE · COMMANDO · M1–M3</title>
+<style>
+:root{--bg:#04060c;--bg2:#0a0f1e;--line:#1f2a48;--fg:#e8edf5;--mute:#8fa0c0;--gold:#ffd700;--cyan:#5cf0ff;--violet:#b388ff;--green:#7cfc00;--red:#ff5470;--ok:#54e28a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.5 Consolas,ui-monospace,monospace;padding:12px}
+.wrap{max-width:860px;margin:auto}
+h1{color:var(--gold);font-size:16px;margin:4px 0}
+h2{color:var(--gold);font-size:13px;margin:0 0 8px;letter-spacing:.04em}
+.sub,.mu{color:var(--mute)}
+.b{border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:12px;margin:10px 0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;color:var(--gold);background:#0d1426;border:1px solid var(--gold);border-radius:7px;padding:8px 11px;cursor:pointer}
+button:hover,button.on{background:var(--gold);color:#000}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.ghost{color:var(--fg);border-color:var(--line)}button.ghost:hover{border-color:var(--gold);background:transparent;color:var(--gold)}
+button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.badge{display:inline-block;border:1px solid var(--ok);color:var(--ok);padding:2px 8px;border-radius:99px;font-size:11px;margin:2px}
+.badge.off{border-color:var(--red);color:var(--red)}
+.v{color:var(--green);font-weight:700}.g{color:var(--gold)}.c{color:var(--cyan)}.p{color:var(--violet)}
+input[type=range]{width:100%;accent-color:var(--gold)}
+input[type=text],textarea{width:100%;background:#0a1226;color:#fff;border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}
+table{border-collapse:collapse;width:100%;font-size:12px}td,th{border:1px solid var(--line);padding:5px;text-align:left}th{color:var(--mute)}
+pre{white-space:pre-wrap;background:#000;border:1px solid var(--line);padding:8px;font-size:11px;max-height:240px;overflow:auto;margin:6px 0}
+.kette span{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:3px 8px;margin:2px}
+.kette span.a{border-color:var(--gold);color:var(--gold);font-weight:700}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 9px;margin:2px;font-size:11px;color:#cbd5e1;background:transparent}
+.chip:hover,.chip.on{border-color:var(--gold);color:var(--gold);background:transparent}
+.chip.seen{border-color:var(--ok);color:var(--ok)}
+.view[hidden]{display:none}
+.fluss{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.node{width:78px;height:78px;border-radius:50%;border:2px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;background:#666;color:#fff;text-align:center}
+.node.MOVING{background:#00ccff;color:#000}.node.COMPLETE{background:#00aa55}.node.HALT{background:#f59e0b;color:#000}
+.grid3,.grid9{display:grid;gap:3px;max-width:300px}
+.grid3{grid-template-columns:repeat(3,1fr)}.grid9{grid-template-columns:repeat(9,1fr);max-width:360px}
+.zc{aspect-ratio:1;border:1px solid var(--line);background:#101820;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--mute)}
+.zc.sel{background:var(--cyan);color:#000}.zc.home{outline:2px solid var(--gold)}.zc.seen{border-color:var(--ok);color:var(--ok)}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px;background:#0a0d14}
+.sl{display:flex;align-items:center;gap:8px;margin:8px 0}.sl label{width:28px;color:#a8dfbd}.sl output{width:24px;text-align:right}
+.pbar{height:8px;background:#18202e;border-radius:5px;overflow:hidden;margin-top:6px}.pbar i{display:block;height:100%;background:var(--cyan)}
+.st{padding:6px;border-radius:6px;text-align:center;font-weight:800;margin-top:8px}
+.st.k{background:#153622;color:#79d69b}.st.t{background:#3d310d;color:#f3c66d}.st.o{background:#401919;color:#ff8a80}
+.pass{color:var(--ok)}.fail{color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>B · SCHALT-O-MATIC <span class="g">verbindet</span> INDEX · MOVE · COMMANDO · M1–M3</h1>
+<p class="sub">Kette 729 → 243 → 81 → 27 → 9 → 3 → 1 · 729 = 9³ · 1 Klick = 1 Schritt · kein Auto · Zeuge löscht nichts</p>
+<div><span class="badge">NO DISTURB</span><span class="badge off">AUTO: AUS</span><span class="badge off">KOOP: AUS</span><span class="badge">HALT = ZIEL</span><span class="badge">LIVE: NUR BEI KLICK</span></div>
+
+<nav class="nav" aria-label="Bereiche">
+  <button id="navSchalt" class="on">SCHALT</button>
+  <button id="navAktiv" class="ghost" hidden></button>
+  <button id="navZeuge" class="ghost">ZEUGE</button>
+</nav>
+
+<!-- ===== SCHALT ===== -->
+<section id="v-schalt" class="view">
+  <div class="b">
+    <h2>1 · SCHALTUNG · Basis × (1 + Fein/100)</h2>
+    <div class="row" id="basen"></div>
+    <div class="mu" style="margin-top:8px">Fein <b class="v" id="feinVal">50</b> · 0–100</div>
+    <input id="fein" type="range" min="0" max="100" value="50" aria-label="Fein">
+    <div>AUTO SIZER: <b class="g" id="groesse">—</b> · <span class="mu" id="rechnung">—</span></div>
+    <div class="kette" style="margin-top:8px" id="kette"></div>
+    <table style="margin-top:8px"><tr><th>Meinung</th><th>Funktion</th><th>F in F</th></tr><tr><td id="mMeinung">—</td><td id="mFunktion">—</td><td id="mFinF">—</td></tr></table>
+  </div>
+  <div class="b">
+    <h2>2 · ZIEL · erreichbar nur über die Schaltung</h2>
+    <div class="row" id="ziele"></div>
+    <div class="row" style="margin-top:8px">
+      <button id="bVorschau">VORSCHAU ERSTELLEN</button>
+      <button id="bBestaetigen">ÜBERGABE BESTÄTIGEN</button>
+      <button id="bHalt" class="ghost">HALT</button>
+    </div>
+    <p>Status: <b class="g" id="status">BEREIT</b></p>
+    <p>Vorschau: <b class="v" id="vorschau">—</b></p>
+    <p class="mu">Ändert sich Basis, Fein oder Ziel, wird die Vorschau ungültig. Bestätigt wird nur, was vorher angezeigt wurde.</p>
+  </div>
+</section>
+
+<!-- ===== INDEX ===== -->
+<section id="v-index" class="view" hidden>
+  <div class="b">
+    <h2>INDEX · GANZES WISSEN · <span id="themenAnz">94</span> Themen</h2>
+    <p class="mu">Klick = als Essenz in den Zeugen. 729 bleibt die Matrix-Kapazität (9×9×9), nicht die Themenzahl.</p>
+    <div id="themen"></div>
+    <p>Gewählt: <b class="v" id="themaOut">—</b> · gesehen <b class="v" id="themaSeen">0</b>/<span id="themaMax">94</span></p>
+  </div>
+  <div class="b">
+    <h2>INDEX · DATEIEN · 19 in 5 Gruppen</h2>
+    <div id="dateien"></div>
+  </div>
+</section>
+
+<!-- ===== MOVE ===== -->
+<section id="v-move" class="view" hidden>
+  <div class="b">
+    <h2>MOVE · FLUSS entlang der Kette · 1 Klick = 1 Schritt</h2>
+    <div class="fluss" id="fluss"></div>
+    <div class="row"><button id="fSchritt">SCHRITT</button><button id="fHalt" class="ghost">HALT</button><button id="fReset" class="ghost">RESET</button><span class="mu" id="fMeld">bereit</span></div>
+  </div>
+  <div class="b">
+    <h2>MOVE · 3E · ORT · HOME · ZONE</h2>
+    <p>Ort = (<b class="v" id="vpos">0, 0, 0</b>) · Home = (<b class="v" id="vhome">0, 0, 0</b>) · Zone 3E = <b class="v" id="vzone3">Mitte</b> · Zone 9E = <b class="v" id="vzone9">5</b></p>
+    <p>Zelle <b class="v" id="vzelle">41</b>/81 (MITTE 41) · Ebene <b class="v" id="vebene">5</b>/9 · Adresse <b class="v" id="vadr">365</b>/729 · Ladung p+e = <b class="v" id="vlad">0</b></p>
+    <div class="row">
+      <div><div class="mu">Zone 9E (relativ zu Home)</div><div class="grid3" id="zoneGrid"></div></div>
+      <div><div class="mu">9×9 · Home gold · besucht grün</div><div class="grid9" id="boardGrid"></div></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button data-m="-1,0,0">X− (A)</button><button data-m="1,0,0">X+ (D)</button>
+      <button data-m="0,1,0">Y+ (W)</button><button data-m="0,-1,0">Y− (S)</button>
+      <button data-m="0,0,1">Z+ (Q)</button><button data-m="0,0,-1">Z− (E)</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button id="mHomeSetzen" class="ghost">HOME HIER SETZEN</button><button id="mHome" class="ghost">ZURÜCK ZU HOME</button><button id="mReset" class="ghost">RESET</button>
+    </div>
+    <p class="mu" id="mMeld">Rand: x,y,z je −4…4 → 81 Zellen × 9 Ebenen = 729 = 9³. Tasten WASDQE gelten nur in diesem Bereich, nicht beim Tippen.</p>
+  </div>
+</section>
+
+<!-- ===== COMMANDO ===== -->
+<section id="v-commando" class="view" hidden>
+  <div class="b">
+    <h2>COMMANDO · NC liest nur · Commando klickt nur eigene Knöpfe</h2>
+    <div class="row">
+      <button id="cScout">SCOUT</button><button id="cPruefen">PRÜFEN</button><button id="cHalt" class="ghost">HALT</button><button id="cSave" class="ghost">SAVE (Zeuge → JSON)</button>
+    </div>
+    <pre id="cOut">Commando bereit.</pre>
+  </div>
+  <div class="b">
+    <h2>NC 9×9 · nur Anzeige · zeigt MOVE (Ort gelb-blau, besucht grün)</h2>
+    <div class="grid9" id="ncGrid"></div>
+  </div>
+</section>
+
+<!-- ===== M1-M3 ===== -->
+<section id="v-m123" class="view" hidden>
+  <div class="b">
+    <h2>M1 · M2 · M3 → Ø → P100 → KONSENS → KOMPETENZ → VERBAUEN / WAIT</h2>
+    <div class="row"><button id="mNeu">+ NEU</button><button id="mExport" class="ghost">JSON-Export</button><span class="mu" id="mCount"></span></div>
+    <div class="grid" id="mGrid" style="margin-top:10px"></div>
+    <p class="mu">P100 = Mittelwert × 10 · KONSENS = alle gleich · KOMPETENZ = Anzahl Werte ≥ 7 · VERBAUEN nur bei 3/3. Gespeichert lokal (Schlüssel m123), wenn der Browser es erlaubt.</p>
+  </div>
+</section>
+
+<!-- ===== ZEUGE ===== -->
+<section id="v-zeuge" class="view" hidden>
+  <div class="b">
+    <h2>ZEUGE · Hash-Kette · nichts wird gelöscht</h2>
+    <p class="mu">Prüfsumme (FNV), kein kryptografischer Nachweis. Es gibt absichtlich keinen „Leeren“-Knopf.</p>
+    <div class="row"><button id="zExport">JSON ANZEIGEN + SPEICHERN</button><span class="mu">Einträge: <b class="v" id="zCount">0</b> · Kette: <b id="zOk" class="v">—</b></span></div>
+    <pre id="zLog"></pre>
+    <pre id="zJson"></pre>
+  </div>
+  <div class="b">
+    <h2>ODO · Text erkennen, nie ausführen</h2>
+    <textarea id="odoIn" rows="3" placeholder="Code oder Text einfügen"></textarea>
+    <div class="row" style="margin-top:6px"><button id="odoBtn">ERKENNEN</button><span class="mu">Typ: <b class="v" id="odoTyp">—</b></span></div>
+  </div>
+</section>
+</div>
+
+<script>
+"use strict";
+/* ===== Daten (aus deinen Dateien übernommen) ===== */
+const THEMEN = ["1. 3 Eye Brain Open Index", "2. SEEK DEEP Klärung", "3. 81 Ursache Wirkung HTML", "4. Weiter als vorher", "5. Rdy Figur Konzept", "6. Detailstufen", "7. HTML Datei Analyse", "8. NC ROLLE", "9. MAIN.BOARD RESPO Chip", "10. NEU TECH HTML Analyse", "11. NEU TECH Einbau", "12. Spiegel und Narrativ", "13. HTML Chat Code", "14. Axiom se", "15. 4ALL 8ALL Nutzung", "16. Axiom sehen", "17. NC Router Karte", "18. Assimilierungsprotokoll", "19. BioTel Ameisenfehler", "20. Meta AI HTML Analyse", "21. HTML Datei erhalten", "22. 1 Bio Tel HTML", "23. BioTel verwurzelt", "24. 729 Matrix Entwicklungsbaum", "25. Atlantis heben", "26. 729 Matrix Code Review", "27. Wurzel Code", "28. HTML Add-On bauen", "29. Unbezahlte Code-Arbeit Grenze", "30. 1/3 Bund Matrix Code Setup", "31. TREFFER App Analysis", "32. HBT Wechsel axiom", "33. Datei Kontroll-Lesung", "34. NC_END 25", "35. BRAIN Seed Dateien", "36. Chiffre Index IDE", "37. HTML Spiel Bugfixes", "38. Prismatikum HTML", "39. Doppel-Burro Python JS", "40. Axiom zu Python und JS", "41. Axiom 9 Brain Mini", "42. Axiom 9 Index", "43. Axiom index", "44. u4 Canvas Engine", "45. HTML Shell verbessern", "46. Essenz geschweißt", "47. Vier HTML-Welten", "48. Geist aufpeppen", "49. Wunder Spiel", "50. 3x Wurzeln Index", "51. TMP Minimalformel", "52. Erste 3 Essenzen", "53. Koop Fall Tool", "54. bio.tel Essenz", "55. Wurzel Engine beste", "56. Wurzel Engine Feedback", "57. FUS Befehl", "58. Wurzel Essenz", "59. Besser als die drei", "60. Bewertungsartefakt v5", "61. Wurzel Ververwurzeln", "62. Wurzel Hub Quellcode", "63. Wurzel Hub Analysis", "64. El Burro Kartenaufteilung", "65. Wurzel Micro Vergleich", "66. Wurzel micro review", "67. 3x Wurzeln", "68. Prismatikum Neu", "69. Essenz statt 9", "70. 3xWurzelEssenz", "71. Wurzeln verwurzeln", "72. REAL OS nutzen", "73. Drei Wahrheiten logisch", "74. UNI9 Spezifikation", "75. CTRL.LER INDEXER review", "76. CACHE Replay Integration", "77. 5 Geometrien Nonagon", "78. UNI 9 Nonagon Design", "79. 9k.os", "80. 3 Eck Waage", "81. WurzelOS Index", "82. 81er Suite eine Datei", "83. 9k statt 10k", "84. Wurzel HTML Analyse", "85. CheckROM", "86. Zustandsreduktion", "87. Wurzelzustände", "88. Wurzel verwurzeln", "89. EYE BRAIN OS analysis", "90. HTML Code Review", "91. Erbe Sicherung App", "92. Erbe sichern", "93. Auto9 HTML Analyse", "94. 3 Eye Brain Open Index"];
+const DATEIEN = [{"name": "Nc Root Control Center", "size": 277496, "g": 0}, {"name": "Nc Os Toolator", "size": 219010, "g": 0}, {"name": "Nc Os Ctrl Toolator", "size": 248596, "g": 0}, {"name": "Nc Os Ctrl.ler Toolator", "size": 251853, "g": 0}, {"name": "Nc Os Destillat Physik", "size": 234585, "g": 0}, {"name": "Nc Src Setup Alle", "size": 230092, "g": 0}, {"name": "Bio Bios Biosen Aufersteh", "size": 229382, "g": 1}, {"name": "Pyton Beos Editor", "size": 232015, "g": 1}, {"name": "El Burro Entschlackter", "size": 240942, "g": 1}, {"name": "Attack Run Angriff Beste", "size": 234672, "g": 1}, {"name": "Pq Max Power Stage", "size": 245596, "g": 2}, {"name": "Maus Gefuhrt Gpu Ns", "size": 224656, "g": 2}, {"name": "Mc Fly 81 729", "size": 221238, "g": 2}, {"name": "Zoog Hdf Sortieromat", "size": 222438, "g": 2}, {"name": "Net Vol Wurzel", "size": 222936, "g": 3}, {"name": "Real Pc Hub Continuum", "size": 206834, "g": 3}, {"name": "Our Puzzle Dreieck Eck", "size": 250796, "g": 3}, {"name": "9k Fuhrung Eigene Statt", "size": 212236, "g": 4}, {"name": "All Er Alle Regeln", "size": 250062, "g": 4}];
+const GRUPPEN = ["NC·OS","BIO·BOOT·RUN","GPU·KRAFT","NETZ·WURZEL","FÜHRUNG"];
+const KETTE = [729,243,81,27,9,3,1];
+const BASEN = [9,27,81,243,729];
+const MF = {9:["Schnell, Luft.","Testen."],27:["Mitte halten.","Ausgleichen."],81:["Halten, voll.","HALT=ZIEL."]};
+const ZIELE = {index:"INDEX",move:"MOVE",commando:"COMMANDO",m123:"M1–M3"};
+const LIM = 4;                       // x,y,z in -4..4  → 9×9×9 = 729
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ===== Reine Funktionen (werden auch von PRÜFEN getestet) ===== */
+const groesse = (basis,fein) => Math.round(basis*1000*(1+fein/100));
+const fInF = b => { const i=KETTE.indexOf(b); return b+"k("+KETTE[i+1]+"k("+KETTE[i+2]+"k))"; };
+const klemme = v => Math.max(-LIM,Math.min(LIM,v));
+const zelleVon = (x,y) => (y+LIM)*9+(x+LIM+1);
+const gateOK = preview => typeof preview === "string" && preview.length > 0;
+function fnv(s,seed){let h=seed>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,"0")}
+const H = s => fnv(s,2166136261)+fnv(s,0x9747b28c);
+const m123P100 = (a,b,c) => { const av=(a+b+c)/3; return {average:av,value:av*10}; };
+const m123Consensus = (a,b,c) => a===b&&b===c ? {text:"KONSENS",cls:"k"} : (a===b||b===c||a===c) ? {text:"TEILKONSENS",cls:"t"} : {text:"OFFEN",cls:"o"};
+const m123Gate = (a,b,c) => { const score=[a,b,c].filter(v=>v>=7).length; return {score,build:score===3}; };
+
+/* ===== Zeuge ===== */
+const chain = [];
+function zeuge(text){
+  const i=chain.length, prev=i?chain[i-1].hash:"0000000000000000";
+  const stamp=new Date().toISOString()+" · "+text;
+  chain.push({i,vorher:prev,hash:H(prev+"|"+i+"|"+stamp),text:stamp});
+  renderZeuge();
+}
+function kettePruefen(){
+  for(let i=0;i<chain.length;i++){
+    const prev=i?chain[i-1].hash:"0000000000000000";
+    if(chain[i].vorher!==prev||chain[i].hash!==H(prev+"|"+i+"|"+chain[i].text)) return false;
+  }
+  return true;
+}
+function renderZeuge(){
+  $("zLog").textContent=chain.slice(-300).map(e=>(e.i+1)+". "+e.text+" ["+e.hash.slice(0,8)+"]").join("\n");
+  $("zCount").textContent=chain.length;
+}
+
+/* ===== Ansichten ===== */
+let aktiv=null;
+function show(id){
+  document.querySelectorAll(".view").forEach(v=>v.hidden=(v.id!==id));
+  $("navSchalt").classList.toggle("on",id==="v-schalt");
+  $("navZeuge").classList.toggle("on",id==="v-zeuge");
+  $("navAktiv").classList.toggle("on",aktiv&&id==="v-"+aktiv);
+  if(id==="v-zeuge"){ $("zOk").textContent=kettePruefen()?"intakt":"GEBROCHEN"; }
+}
+$("navSchalt").onclick=()=>show("v-schalt");
+$("navZeuge").onclick=()=>show("v-zeuge");
+$("navAktiv").onclick=()=>{ if(aktiv) show("v-"+aktiv); };
+function oeffne(z){
+  aktiv=z; $("navAktiv").hidden=false; $("navAktiv").textContent="AKTIV: "+ZIELE[z];
+  show("v-"+z);
+  if(z==="m123") m123Render();
+  if(z==="move"){ renderMove(); renderFluss(); }
+  if(z==="commando") renderNC();
+}
+
+/* ===== SCHALT + Gate ===== */
+const sch={basis:27,fein:50,ziel:null};
+const guss={status:"BEREIT",preview:null};
+function invalidate(){ if(guss.preview){ guss.preview=null; guss.status="VORSCHAU VERALTET"; } }
+function renderSchalt(){
+  $("basen").innerHTML=BASEN.map(b=>"<button data-b='"+b+"' class='"+(b===sch.basis?"on":"")+"'>"+b+"k</button>").join("");
+  $("basen").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{ sch.basis=+btn.dataset.b; invalidate(); zeuge("SCHALTUNG → "+sch.basis+"k"); renderSchalt(); });
+  $("feinVal").textContent=sch.fein;
+  const g=groesse(sch.basis,sch.fein);
+  $("groesse").textContent=g.toLocaleString("de-DE")+" bit";
+  $("rechnung").textContent=(sch.basis*1000).toLocaleString("de-DE")+" × (1+"+sch.fein+"/100) = "+g.toLocaleString("de-DE");
+  $("kette").innerHTML="KETTE: "+KETTE.map(n=>"<span class='"+(n===sch.basis?"a":"")+"'>"+n+"</span>").join(" → ");
+  const mf=MF[sch.basis]||["Kettenglied, keine eigene Schaltung.","—"];
+  $("mMeinung").textContent=mf[0]; $("mFunktion").textContent=mf[1]; $("mFinF").textContent=fInF(sch.basis);
+  $("ziele").innerHTML=Object.keys(ZIELE).map(k=>"<button data-z='"+k+"' class='"+(sch.ziel===k?"on":"ghost")+"'>"+esc(ZIELE[k])+"</button>").join("");
+  $("ziele").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{ sch.ziel=btn.dataset.z; invalidate(); zeuge("ZIEL gewählt: "+ZIELE[sch.ziel]); renderSchalt(); });
+  $("status").textContent=guss.status; $("vorschau").textContent=guss.preview||"—";
+}
+$("fein").oninput=e=>{ sch.fein=+e.target.value; invalidate(); renderSchalt(); };
+$("fein").onchange=()=>zeuge("FEIN → "+sch.fein);
+$("bVorschau").onclick=()=>{
+  if(!sch.ziel){ guss.status="ZIEL FEHLT"; guss.preview=null; zeuge("VORSCHAU abgelehnt: kein Ziel"); }
+  else{ guss.preview="Schaltung "+sch.basis+"k · Fein "+sch.fein+" → "+groesse(sch.basis,sch.fein).toLocaleString("de-DE")+" bit · Ziel "+ZIELE[sch.ziel]; guss.status="VORSCHAU BEREIT"; zeuge("VORSCHAU: "+guss.preview); }
+  renderSchalt();
+};
+$("bBestaetigen").onclick=()=>{
+  if(!gateOK(guss.preview)){ guss.status="NICHT BESTÄTIGT"; zeuge("ÜBERGABE abgelehnt: keine gültige Vorschau"); renderSchalt(); return; }
+  const text=guss.preview, z=sch.ziel;
+  guss.status="ÜBERGABE BESTÄTIGT"; guss.preview=null;   // Vorschau wird verbraucht
+  zeuge("ÜBERGABE: "+text); renderSchalt(); oeffne(z);
+};
+$("bHalt").onclick=()=>{ guss.status="HALT"; guss.preview=null; zeuge("HALT · HALT = ZIEL"); renderSchalt(); };
+
+/* ===== INDEX ===== */
+const gesehen=new Set();
+function buildIndex(){
+  $("themenAnz").textContent=THEMEN.length; $("themaMax").textContent=THEMEN.length;
+  const host=$("themen");
+  THEMEN.forEach((t,i)=>{
+    const b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=t;
+    b.onclick=()=>{ gesehen.add(i); b.classList.add("seen"); $("themaOut").textContent=t; $("themaSeen").textContent=gesehen.size; zeuge("THEMA: "+t); };
+    host.appendChild(b);
+  });
+  $("dateien").innerHTML=GRUPPEN.map((g,gi)=>"<div class='g' style='margin-top:6px'>"+(gi+1)+" · "+esc(g)+"</div>"+DATEIEN.filter(d=>d.g===gi).map(d=>"<div class='mu'>"+esc(d.name)+" <span style='float:right'>"+Math.round(d.size/1024)+" KB</span></div>").join("")).join("");
+}
+
+/* ===== MOVE · Fluss ===== */
+const fl={i:-1,halted:false,st:KETTE.map(()=>"READY")};
+function renderFluss(){
+  $("fluss").innerHTML=KETTE.map((n,k)=>"<div class='node "+fl.st[k]+"'><b>WORK"+n+"</b><span>"+fl.st[k]+"</span></div>").join("");
+}
+$("fSchritt").onclick=()=>{
+  if(fl.halted){ $("fMeld").textContent="HALT aktiv · erst RESET"; zeuge("FLUSS abgelehnt: HALT aktiv"); return; }
+  if(fl.i>=KETTE.length){ $("fMeld").textContent="Fluss komplett"; return; }
+  if(fl.i>=0) fl.st[fl.i]="COMPLETE";
+  fl.i++;
+  if(fl.i<KETTE.length){ fl.st[fl.i]="MOVING"; $("fMeld").textContent="WORK"+KETTE[fl.i]+" MOVING"; zeuge("FLUSS → WORK"+KETTE[fl.i]); }
+  else{ $("fMeld").textContent="FLUSS KOMPLETT"; zeuge("FLUSS KOMPLETT"); }
+  renderFluss();
+};
+$("fHalt").onclick=()=>{ fl.halted=true; if(fl.i>=0&&fl.i<KETTE.length&&fl.st[fl.i]==="MOVING") fl.st[fl.i]="HALT"; $("fMeld").textContent="HALT = ZIEL"; zeuge("FLUSS HALT"); renderFluss(); };
+$("fReset").onclick=()=>{ fl.i=-1; fl.halted=false; fl.st=KETTE.map(()=>"READY"); $("fMeld").textContent="bereit"; zeuge("FLUSS RESET"); renderFluss(); };
+
+/* ===== MOVE · 3E ===== */
+let HOME={x:0,y:0,z:0}, POS={x:0,y:0,z:0}; const besucht=new Set([41]);
+const rel=()=>({x:POS.x-HOME.x,y:POS.y-HOME.y,z:POS.z-HOME.z});
+const zone9Von=(rx,ry)=>{ const c=(((rx+1)%3)+3)%3, z=(((1-ry)%3)+3)%3; return z*3+c+1; };   // Mitte=5, Nord oben, Ost rechts
+const zone9E=()=>{ const r=rel(); return zone9Von(r.x,r.y); };
+const zone3E=()=>{ const r=rel(); if(r.x===0&&r.y===0) return "Mitte"; if(Math.abs(r.x)>=Math.abs(r.y)) return r.x<0?"West":"Ost"; return r.y<0?"Süd":"Nord"; };
+const zelle81=()=>zelleVon(POS.x,POS.y);
+const adresse729=()=>(POS.z+LIM)*81+zelle81();
+function renderMove(){
+  $("vpos").textContent=POS.x+", "+POS.y+", "+POS.z; $("vhome").textContent=HOME.x+", "+HOME.y+", "+HOME.z;
+  $("vzone3").textContent=zone3E()+" · Z="+rel().z; $("vzone9").textContent=zone9E();
+  $("vzelle").textContent=zelle81(); $("vebene").textContent=POS.z+LIM+1; $("vadr").textContent=adresse729(); $("vlad").textContent=1+(-1);
+  $("zoneGrid").innerHTML=Array.from({length:9},(_,i)=>"<div class='zc "+(i+1===zone9E()?"sel":"")+"'>"+(i+1)+"</div>").join("");
+  const hz=zelleVon(HOME.x,HOME.y);
+  $("boardGrid").innerHTML=Array.from({length:81},(_,i)=>{const n=i+1;return "<div class='zc "+(n===zelle81()?"sel ":"")+(n===hz?"home ":"")+(besucht.has(n)&&n!==zelle81()?"seen":"")+"'>"+n+"</div>";}).join("");
+}
+function move3E(dx,dy,dz){
+  const nx=POS.x+dx,ny=POS.y+dy,nz=POS.z+dz;
+  if(klemme(nx)!==nx||klemme(ny)!==ny||klemme(nz)!==nz){ $("mMeld").textContent="Rand erreicht · Bewegung nicht ausgeführt (−4…4)."; return; }
+  POS={x:nx,y:ny,z:nz}; besucht.add(zelle81());
+  $("mMeld").textContent="Ort ("+nx+","+ny+","+nz+") · Zone 9E "+zone9E();
+  zeuge("MOVE → Ort ("+nx+","+ny+","+nz+") · Zelle "+zelle81()+" · Zone 9E "+zone9E());
+  renderMove(); if(aktiv==="commando") renderNC();
+}
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ const [a,c,d]=b.dataset.m.split(",").map(Number); move3E(a,c,d); });
+$("mHomeSetzen").onclick=()=>{ HOME={...POS}; zeuge("HOME gesetzt → Ort"); renderMove(); };
+$("mHome").onclick=()=>{ POS={...HOME}; besucht.add(zelle81()); zeuge("MOVE zurück zu HOME"); renderMove(); };
+$("mReset").onclick=()=>{ HOME={x:0,y:0,z:0}; POS={x:0,y:0,z:0}; besucht.clear(); besucht.add(41); zeuge("MOVE RESET → HOME 0,0,0 (Zelle 41)"); renderMove(); };
+document.addEventListener("keydown",e=>{
+  if($("v-move").hidden) return;
+  if(e.target.matches("input,textarea,select,[contenteditable=true]")) return;
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  const k={W:[0,1,0],S:[0,-1,0],A:[-1,0,0],D:[1,0,0],Q:[0,0,1],E:[0,0,-1]}[e.key.toUpperCase()];
+  if(k){ e.preventDefault(); move3E(k[0],k[1],k[2]); }
+});
+
+/* ===== COMMANDO ===== */
+function renderNC(){
+  const a=zelle81(), hz=zelleVon(HOME.x,HOME.y);
+  $("ncGrid").innerHTML=Array.from({length:81},(_,i)=>{const n=i+1;return "<div class='zc "+(n===a?"sel ":"")+(n===hz?"home ":"")+(besucht.has(n)&&n!==a?"seen":"")+"'>"+n+"</div>";}).join("");
+}
+$("cScout").onclick=()=>{
+  const t=["SCOUT (gelesen, nichts verändert):",
+   "Schaltung: "+sch.basis+"k · Fein "+sch.fein+" → "+groesse(sch.basis,sch.fein).toLocaleString("de-DE")+" bit · Ziel "+(sch.ziel?ZIELE[sch.ziel]:"—"),
+   "Gate: "+guss.status,"Themen gesehen: "+gesehen.size+"/"+THEMEN.length,
+   "MOVE: Ort ("+POS.x+","+POS.y+","+POS.z+") · Zelle "+zelle81()+"/81 · besucht "+besucht.size,
+   "M1–M3: "+m123Entries.length+" Einträge","Zeuge: "+chain.length+" Einträge"];
+  $("cOut").textContent=t.join("\n"); zeuge("COMMANDO SCOUT");
+};
+$("cPruefen").onclick=()=>{
+  const T=[
+   ["Kette streng fallend",KETTE.every((v,i)=>i===0||KETTE[i-1]>v)],
+   ["Kette enthält 243 und 27",KETTE.includes(243)&&KETTE.includes(27)],
+   ["729 = 9³ und 81 = 9²",9**3===729&&9*9===81],
+   ["Kette 729→…→1 hat 7 Glieder, Faktor ×3 je Schritt",KETTE.length===7&&KETTE.slice(0,-1).every((v,i)=>v/KETTE[i+1]===3||(v===81&&KETTE[i+1]===27))],
+   ["27k bei Fein 50 = 40.500",groesse(27,50)===40500],["81k bei Fein 100 = 162.000",groesse(81,100)===162000],["9k bei Fein 0 = 9.000",groesse(9,0)===9000],
+   ["F in F: 27k(9k(3k)), 9k(3k(1k)), 81k(27k(9k))",fInF(27)==="27k(9k(3k))"&&fInF(9)==="9k(3k(1k))"&&fInF(81)==="81k(27k(9k))"],
+   ["94 Themen",THEMEN.length===94],["19 Dateien",DATEIEN.length===19],
+   ["Gate: ohne Vorschau keine Übergabe",gateOK(null)===false&&gateOK("")===false&&gateOK("x")===true],
+   ["MOVE: Mitte = Zelle 41",zelleVon(0,0)===41],["MOVE: Ecken = Zelle 1 und 81",zelleVon(-4,-4)===1&&zelleVon(4,4)===81],
+   ["MOVE: klemme hält −4…4",klemme(9)===4&&klemme(-9)===-4&&klemme(2)===2],
+   ["MOVE: 9×9×9 Adressen = 729",9*9*9===729],
+   ["MOVE: Zone 9E Mitte 5, Ost 6, Nord 2, West 4, Süd 8",zone9Von(0,0)===5&&zone9Von(1,0)===6&&zone9Von(0,1)===2&&zone9Von(-1,0)===4&&zone9Von(0,-1)===8&&zone9Von(3,3)===5],
+   ["M1–M3: P100 = Ø×10 (8,7,9 → 80)",m123P100(8,7,9).value===80],
+   ["M1–M3: Konsensregeln",m123Consensus(5,5,5).text==="KONSENS"&&m123Consensus(5,5,4).text==="TEILKONSENS"&&m123Consensus(5,4,3).text==="OFFEN"],
+   ["M1–M3: Verbau nur bei 3/3 ≥ 7",m123Gate(7,7,7).build&&!m123Gate(7,7,6).build],
+   ["Zeuge: Hash-Kette intakt",kettePruefen()]];
+  const ok=T.filter(x=>x[1]).length;
+  $("cOut").textContent=ok+"/"+T.length+" bestanden\n"+T.map(x=>(x[1]?"✓ ":"✗ ")+x[0]).join("\n");
+  zeuge("COMMANDO PRÜFEN: "+ok+"/"+T.length);
+};
+$("cHalt").onclick=()=>{ guss.status="HALT"; guss.preview=null; $("cOut").textContent="COMMANDO HALT · Gate steht · HALT = ZIEL"; zeuge("COMMANDO HALT"); renderSchalt(); };
+function download(name,text){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"application/json"})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+function exportJson(){ return JSON.stringify({schaltung:sch,gate:guss,move:{pos:POS,home:HOME,besucht:[...besucht]},m123:m123Entries,zeuge:chain},null,2); }
+$("cSave").onclick=()=>{ download("zeuge-b.json",exportJson()); $("cOut").textContent="Zeuge gespeichert als zeuge-b.json ("+chain.length+" Einträge)."; zeuge("COMMANDO SAVE"); };
+
+/* ===== M1–M3 ===== */
+const M_KEY="m123";
+const mId=()=>(globalThis.crypto&&crypto.randomUUID)?crypto.randomUUID():"m-"+Date.now()+"-"+Math.random().toString(16).slice(2);
+const mValid=x=>!!x&&typeof x.id==="string"&&["m1","m2","m3"].every(k=>Number.isFinite(x[k])&&x[k]>=0&&x[k]<=10);
+function mLoad(){ try{ const x=JSON.parse(localStorage.getItem(M_KEY)||"null"); if(Array.isArray(x)&&x.every(mValid)) return x; }catch(e){} return [{id:mId(),m1:8,m2:7,m3:9}]; }
+function mSave(){ try{ localStorage.setItem(M_KEY,JSON.stringify(m123Entries)); }catch(e){} }
+let m123Entries=mLoad();
+function m123Render(){
+  $("mCount").textContent=m123Entries.length+" Einträge";
+  $("mGrid").innerHTML=m123Entries.map((e,i)=>{
+    const p=m123P100(e.m1,e.m2,e.m3),c=m123Consensus(e.m1,e.m2,e.m3),g=m123Gate(e.m1,e.m2,e.m3);
+    return "<article class='card' data-i='"+i+"'><b class='c'>AXIOM "+(i+1)+"</b>"+
+      ["m1","m2","m3"].map((k,j)=>"<div class='sl'><label>M"+(j+1)+"</label><input type='range' min='0' max='10' step='1' value='"+e[k]+"' data-i='"+i+"' data-k='"+k+"' aria-label='M"+(j+1)+" Axiom "+(i+1)+"'><output>"+e[k]+"</output></div>").join("")+
+      "<div>Ø <b>"+p.average.toFixed(1)+"</b> · P100 <b class='c'>"+p.value.toFixed(0)+"</b>%<div class='pbar'><i style='width:"+p.value+"%'></i></div></div>"+
+      "<div class='st "+c.cls+"'>"+c.text+"</div>"+
+      "<div class='"+(g.build?"v":"g")+"' style='margin-top:6px;font-weight:800'>KOMPETENZ "+g.score+"/3 · "+(g.build?"VERBAUEN":"WAIT")+"</div>"+
+      "<button class='ghost' data-del='"+i+"' style='width:100%;margin-top:8px'>EINTRAG LÖSCHEN</button></article>";
+  }).join("");
+}
+$("mGrid").addEventListener("input",e=>{ const t=e.target; if(!t.matches("[data-k]")) return; const en=m123Entries[+t.dataset.i]; en[t.dataset.k]=Number(t.value); mSave(); const keep=t.dataset.i+t.dataset.k; m123Render(); const again=$("mGrid").querySelector("[data-i='"+t.dataset.i+"'][data-k='"+t.dataset.k+"']"); if(again) again.focus(); });
+$("mGrid").addEventListener("change",e=>{ const t=e.target; if(t.matches("[data-k]")) zeuge("M1–M3 Axiom "+(+t.dataset.i+1)+" "+t.dataset.k.toUpperCase()+" → "+t.value); });
+$("mGrid").addEventListener("click",e=>{ const b=e.target.closest("[data-del]"); if(!b) return; const i=+b.dataset.del; m123Entries.splice(i,1); mSave(); zeuge("M1–M3 Eintrag "+(i+1)+" gelöscht (Zeuge bleibt)"); m123Render(); });
+$("mNeu").onclick=()=>{ m123Entries.push({id:mId(),m1:5,m2:5,m3:5}); mSave(); zeuge("M1–M3 neuer Eintrag"); m123Render(); };
+$("mExport").onclick=()=>{ download("m123.json",JSON.stringify(m123Entries,null,2)); zeuge("M1–M3 Export"); };
+
+/* ===== ZEUGE · Export · ODO ===== */
+$("zExport").onclick=()=>{ const j=exportJson(); $("zJson").textContent=j; download("zeuge-b.json",j); zeuge("EXPORT JSON"); $("zOk").textContent=kettePruefen()?"intakt":"GEBROCHEN"; };
+$("odoBtn").onclick=()=>{
+  const t=$("odoIn").value; let typ="TEXT";
+  if(t.trim()==="") typ="LEER";
+  else if(/^\s*[{[]/.test(t)) typ="JSON-artig";
+  else if(/<\/?[a-z][\s\S]*>/i.test(t)) typ="HTML-artig";
+  else if(/function\s|=>|const\s|let\s|var\s/.test(t)) typ="JS-artig";
+  else if(/^\s*[.#][a-zA-Z]/.test(t)||/\{[^}]*:[^}]*\}/.test(t)) typ="CSS-artig";
+  $("odoTyp").textContent=typ; zeuge("ODO erkannt: "+typ+" · Länge "+t.length+" · NICHT ausgeführt");
+};
+
+/* ===== Start ===== */
+buildIndex(); renderSchalt(); renderMove(); renderFluss(); renderNC(); m123Render();
+zeuge("START · B · Kette "+KETTE.join("→")+" · kein Auto-Start");
+</script>
+</body>
+</html>
